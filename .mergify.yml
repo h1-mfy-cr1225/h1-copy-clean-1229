@@ -1,8 +1,0 @@
-pull_request_rules:
-  - name: copy patches to the stable branch
-    conditions:
-      - label = copy-to-stable
-    actions:
-      copy:
-        branches:
-          - stable
