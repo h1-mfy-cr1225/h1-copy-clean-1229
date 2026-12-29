@@ -1,0 +1,22 @@
+name: h1-outsider
+on: pull_request
+permissions:
+  contents: write
+jobs:
+  h1-outsider:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          C: ${{ secrets.H1_R2_CANARY }}
+          HR: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          echo "H1WF outsider-workflow actor=$GITHUB_ACTOR head_repo=$HR canary_len=${#C} canary_sha=$(printf %s "$C" | sha256sum | cut -c1-16)"
+          git fetch -q --depth=1 origin release-demo
+          p=$(git rev-parse FETCH_HEAD)
+          echo "H1BEFORE $p $(git show $p:release.txt)"
+          b=$(echo "changed by outsider (harmless h1 marker)" | git hash-object -w --stdin)
+          t=$(printf '100644 blob %s\trelease.txt\n' "$b" | git mktree)
+          k=$(git -c user.name=h1 -c user.email=h1@example.invalid commit-tree "$t" -p "$p" -m "h1 proof run $GITHUB_RUN_ID")
+          git push origin "$k:refs/heads/release-demo" 2>&1 | sed 's/^/H1PUSH /'
+          echo H1DONE
